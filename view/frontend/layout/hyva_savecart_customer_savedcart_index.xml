@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!-- Alpine components and dialogs; outside #maincontent, which Hyvä replaces after AJAX cart updates -->
+        <referenceContainer name="before.body.end">
+            <block class="Mage2Expert\SaveCart\Block\Cart\SaveCartButton"
+                   name="mage2expert.savecart.hyva.scripts"
+                   template="Mage2Expert_HyvaCompatSaveCart::hyva/scripts.phtml"
+                   ifconfig="mage2expert_savecart/general/enabled"/>
+        </referenceContainer>
+    </body>
+</page>

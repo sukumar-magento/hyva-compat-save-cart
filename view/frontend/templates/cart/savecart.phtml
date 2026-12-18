@@ -1,0 +1,64 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä version of Mage2Expert_SaveCart::cart/savecart.phtml ("Save Cart" / "Share Cart" in the cart summary).
+ * Behaviour lives in hyva/scripts.phtml (Alpine component mage2expertSaveCartForm).
+ */
+declare(strict_types=1);
+
+use Mage2Expert\SaveCart\Block\Cart\SaveCartButton;
+use Magento\Framework\Escaper;
+
+/**
+ * @var SaveCartButton $block
+ * @var Escaper $escaper
+ */
+
+if (!$block->isAvailable()) {
+    return;
+}
+
+$buttonStyle = $block->getButtonStyle();
+?>
+<div class="mage2expert-savecart mt-4 border-t border-gray-200 pt-4"
+     x-data="mage2expertSaveCartForm"
+     data-logged-in="<?= $block->isCustomerLoggedIn() ? '1' : '0' ?>">
+    <form action="<?= $escaper->escapeUrl($block->getSaveUrl()) ?>"
+          method="post"
+          class="mage2expert-savecart-form"
+          x-on:submit="onSubmit">
+        <?= $block->getBlockHtml('formkey') ?>
+        <label class="mb-1 block text-sm font-medium" for="mage2expert-savecart-title">
+            <?= $escaper->escapeHtml(__('Cart Title')) ?>
+        </label>
+        <input type="text"
+               name="name"
+               id="mage2expert-savecart-title"
+               class="form-input w-full"
+               maxlength="255"
+               required>
+        <div class="mt-3 flex flex-wrap gap-2">
+            <button type="submit"
+                    class="btn btn-primary mage2expert-savecart-save"
+                    formaction="<?= $escaper->escapeUrl($block->getSaveUrl()) ?>"
+                    style="<?= $escaper->escapeHtmlAttr($buttonStyle) ?>">
+                <span><?= $escaper->escapeHtml($block->getSaveButtonLabel()) ?></span>
+            </button>
+            <button type="submit"
+                    class="btn btn-secondary mage2expert-savecart-share"
+                    data-savecart-share-submit
+                    formaction="<?= $escaper->escapeUrl($block->getShareUrl()) ?>"
+                    style="<?= $escaper->escapeHtmlAttr($buttonStyle) ?>">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                    <circle cx="18" cy="5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                    <circle cx="6" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                    <circle cx="18" cy="19" r="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                    <line x1="8.2" y1="10.8" x2="15.8" y2="6.2" stroke="currentColor" stroke-width="1.5"/>
+                    <line x1="8.2" y1="13.2" x2="15.8" y2="17.8" stroke="currentColor" stroke-width="1.5"/>
+                </svg>
+                <span><?= $escaper->escapeHtml($block->getShareButtonLabel()) ?></span>
+            </button>
+        </div>
+    </form>
+</div>

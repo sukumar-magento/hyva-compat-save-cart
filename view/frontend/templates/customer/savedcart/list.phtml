@@ -1,0 +1,145 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä version of Mage2Expert_SaveCart::customer/savedcart/list.phtml (My Saved Carts).
+ * Behaviour lives in hyva/scripts.phtml (Alpine component mage2expertSaveCartActions).
+ */
+declare(strict_types=1);
+
+use Hyva\Theme\Model\ViewModelRegistry;
+use Hyva\Theme\ViewModel\LucideIcons;
+use Mage2Expert\SaveCart\Block\Customer\SavedCartList;
+use Magento\Framework\Escaper;
+
+/**
+ * @var SavedCartList $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+
+if (!$block->isAvailable()) {
+    return;
+}
+
+/** @var LucideIcons $lucideIcons */
+$lucideIcons = $viewModels->require(LucideIcons::class);
+$savedCarts = $block->getSavedCarts();
+$isCartPageContext = (bool)$block->getData('cart_page_context');
+?>
+<div class="mage2expert-savecart-list<?= $isCartPageContext ? ' mage2expert-savecart-list-cart-page my-8' : '' ?>"
+     x-data="mage2expertSaveCartActions">
+    <?php if ($isCartPageContext): ?>
+        <h2 class="mb-4 text-2xl font-semibold"><?= $escaper->escapeHtml(__('My Saved Carts')) ?></h2>
+    <?php endif; ?>
+    <?php if (!count($savedCarts)): ?>
+        <div class="message info empty">
+            <span><?= $escaper->escapeHtml(__('You have no saved carts yet.')) ?></span>
+        </div>
+    <?php else: ?>
+        <form action="<?= $escaper->escapeUrl($block->getRestoreUrl()) ?>" method="post"
+              id="mage2expert-savecart-list-form" class="mage2expert-savecart-list-form">
+            <?= $block->getBlockHtml('formkey') ?>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left" id="mage2expert-savecart-table">
+                    <caption class="sr-only"><?= $escaper->escapeHtml(__('My Saved Carts')) ?></caption>
+                    <thead class="border-b border-gray-300 text-sm">
+                        <tr>
+                            <th class="p-2">
+                                <input type="checkbox"
+                                       class="mage2expert-savecart-checkbox-all"
+                                       x-on:change="toggleAll"
+                                       title="<?= $escaper->escapeHtmlAttr(__('Select All')) ?>"
+                                       aria-label="<?= $escaper->escapeHtmlAttr(__('Select All')) ?>">
+                            </th>
+                            <th class="p-2"><?= $escaper->escapeHtml(__('Cart Name')) ?></th>
+                            <th class="p-2"><?= $escaper->escapeHtml(__('Items')) ?></th>
+                            <th class="p-2"><?= $escaper->escapeHtml(__('Saved On')) ?></th>
+                            <th class="p-2"><?= $escaper->escapeHtml(__('Actions')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        <?php foreach ($savedCarts as $savedCart): ?>
+                            <?php
+                            $entityId = (int)$savedCart->getEntityId();
+                            $viewUrl = $block->getViewUrl($entityId);
+                            ?>
+                            <tr>
+                                <td class="p-2">
+                                    <input type="checkbox" name="ids[]" value="<?= (int)$entityId ?>"
+                                           class="mage2expert-savecart-checkbox"
+                                           aria-label="<?= $escaper->escapeHtmlAttr(
+                                               __('Select %1', $savedCart->getName())
+                                           ) ?>">
+                                </td>
+                                <td class="p-2">
+                                    <a class="font-medium underline" href="<?= $escaper->escapeUrl($viewUrl) ?>">
+                                        <?= $escaper->escapeHtml($savedCart->getName()) ?>
+                                    </a>
+                                </td>
+                                <td class="p-2">
+                                    <span class="inline-flex min-w-7 justify-center rounded-full bg-gray-200 px-2
+                                                 text-sm font-semibold">
+                                        <?= (int)$savedCart->getItemsCount() ?>
+                                    </span>
+                                </td>
+                                <td class="p-2 text-sm">
+                                    <?= $escaper->escapeHtml(
+                                        $block->formatDate($savedCart->getCreatedAt(), \IntlDateFormatter::MEDIUM)
+                                    ) ?>
+                                </td>
+                                <td class="p-2">
+                                    <div class="flex flex-wrap gap-1">
+                                        <a class="btn px-2 py-1 text-sm" href="<?= $escaper->escapeUrl($viewUrl) ?>">
+                                            <?= $lucideIcons->eyeHtml('', 16, 16, ['aria-hidden' => 'true']) ?>
+                                            <span><?= $escaper->escapeHtml(__('View')) ?></span>
+                                        </a>
+                                        <button type="button"
+                                                class="btn px-2 py-1 text-sm"
+                                                data-savecart-share-trigger="<?= (int)$entityId ?>"
+                                                x-on:click="share">
+                                            <?= $lucideIcons->share2Html('', 16, 16, ['aria-hidden' => 'true']) ?>
+                                            <span><?= $escaper->escapeHtml(__('Share')) ?></span>
+                                        </button>
+                                        <a class="btn px-2 py-1 text-sm"
+                                           href="<?= $escaper->escapeUrl($block->getDeleteUrl($entityId)) ?>"
+                                           data-savecart-confirm="<?=
+                                                $escaper->escapeHtmlAttr(__('Delete this saved cart?')) ?>"
+                                           x-on:click="confirmDelete">
+                                            <?= $lucideIcons->trash2Html('', 16, 16, ['aria-hidden' => 'true']) ?>
+                                            <span><?= $escaper->escapeHtml(__('Delete')) ?></span>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php if ($block->getPagerHtml()): ?>
+                <div class="mage2expert-savecart-pager toolbar bottom mt-4">
+                    <?= /* @noEscape */ $block->getPagerHtml() ?>
+                </div>
+            <?php endif; ?>
+            <div class="mt-6 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+                <div class="md:w-1/2">
+                    <label class="mb-1 block text-sm font-medium" for="mage2expert-savecart-merge-name">
+                        <?= $escaper->escapeHtml(__('New name (used when merging selected carts)')) ?>
+                    </label>
+                    <input type="text" id="mage2expert-savecart-merge-name" name="name" maxlength="255"
+                           class="form-input w-full">
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary"
+                            formaction="<?= $escaper->escapeUrl($block->getRestoreUrl()) ?>">
+                        <span><?= $escaper->escapeHtml(__('Add Selected To Cart')) ?></span>
+                    </button>
+                    <button type="submit" class="btn btn-secondary"
+                            formaction="<?= $escaper->escapeUrl($block->getMergeUrl()) ?>">
+                        <span><?= $escaper->escapeHtml(__('Merge Selected Carts')) ?></span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    <?php endif; ?>
+</div>

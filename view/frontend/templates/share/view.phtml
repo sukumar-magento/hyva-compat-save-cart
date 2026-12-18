@@ -1,0 +1,68 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä version of Mage2Expert_SaveCart::share/view.phtml (public shared cart page). No JavaScript needed.
+ */
+declare(strict_types=1);
+
+use Mage2Expert\SaveCart\Block\Share\View;
+use Magento\Framework\Escaper;
+
+/**
+ * @var View $block
+ * @var Escaper $escaper
+ */
+
+$sharedCart = $block->getSharedCart();
+?>
+<?php if (!$sharedCart): ?>
+    <div class="message info empty">
+        <span><?= $escaper->escapeHtml(__('This shared cart could not be found.')) ?></span>
+    </div>
+<?php else: ?>
+    <div class="mage2expert-savecart-shared mb-8">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <?php foreach ($sharedCart->getItems() as $item): ?>
+                <?php $productUrl = $block->getItemProductUrl($item); ?>
+                <div class="card flex gap-4 p-4">
+                    <a class="block w-24 shrink-0" href="<?= $escaper->escapeUrl($productUrl) ?: '#' ?>">
+                        <img src="<?= $escaper->escapeUrl($block->getItemImageUrl($item)) ?>"
+                             alt="<?= $escaper->escapeHtmlAttr($item->getName()) ?>"
+                             class="h-auto w-full object-contain"
+                             loading="lazy">
+                    </a>
+                    <div class="flex min-w-0 flex-col gap-1">
+                        <?php if ($productUrl): ?>
+                            <a class="font-semibold hover:underline" href="<?= $escaper->escapeUrl($productUrl) ?>">
+                                <?= $escaper->escapeHtml($item->getName()) ?>
+                            </a>
+                        <?php else: ?>
+                            <span class="font-semibold"><?= $escaper->escapeHtml($item->getName()) ?></span>
+                        <?php endif; ?>
+                        <span class="text-sm text-gray-600">
+                            <?= $escaper->escapeHtml(__('SKU: %1', $item->getSku())) ?>
+                        </span>
+                        <div class="flex flex-wrap items-center gap-3 text-sm">
+                            <?php $priceHtml = $block->getItemPriceHtml($item); ?>
+                            <?php if ($priceHtml): ?>
+                                <span class="font-semibold"><?= /* @noEscape */ $priceHtml ?></span>
+                            <?php endif; ?>
+                            <span><?= $escaper->escapeHtml(__('Qty: %1', $item->getQty())) ?></span>
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+        <form class="mt-6" action="<?= $escaper->escapeUrl($block->getRestoreUrl()) ?>" method="post">
+            <?= $block->getBlockHtml('formkey') ?>
+            <input type="hidden" name="token" value="<?= $escaper->escapeHtmlAttr($sharedCart->getShareToken()) ?>">
+            <button type="submit" class="btn btn-primary">
+                <?= $block->isCustomerLoggedIn()
+                    ? $escaper->escapeHtml(__('Add To My Cart'))
+                    : $escaper->escapeHtml(__('Add To Cart As Guest')) ?>
+            </button>
+        </form>
+    </div>
+<?php endif; ?>

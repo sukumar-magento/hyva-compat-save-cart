@@ -1,0 +1,100 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä version of Mage2Expert_SaveCart::customer/savedcart/view.phtml (one saved cart).
+ * Behaviour lives in hyva/scripts.phtml (Alpine component mage2expertSaveCartActions).
+ */
+declare(strict_types=1);
+
+use Hyva\Theme\Model\ViewModelRegistry;
+use Hyva\Theme\ViewModel\LucideIcons;
+use Mage2Expert\SaveCart\Block\Customer\SavedCartView;
+use Magento\Framework\Escaper;
+
+/**
+ * @var SavedCartView $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+
+/** @var LucideIcons $lucideIcons */
+$lucideIcons = $viewModels->require(LucideIcons::class);
+$savedCart = $block->getSavedCart();
+?>
+<?php if (!$savedCart): ?>
+    <div class="message info empty">
+        <span><?= $escaper->escapeHtml(__('This saved cart could not be found.')) ?></span>
+    </div>
+<?php else: ?>
+    <div class="mage2expert-savecart-view"
+         id="mage2expert-savecart-view"
+         x-data="mage2expertSaveCartActions"
+         data-update-qty-url="<?= $escaper->escapeUrl($block->getUpdateQtyUrl()) ?>"
+         data-saved-cart-id="<?= (int)$savedCart->getEntityId() ?>">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-2xl font-semibold"><?= $escaper->escapeHtml($savedCart->getName()) ?></h2>
+            <a class="underline" href="<?= $escaper->escapeUrl($block->getListUrl()) ?>">
+                <?= $escaper->escapeHtml(__('Back to Saved Carts')) ?>
+            </a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left">
+                <caption class="sr-only"><?= $escaper->escapeHtml(__('Saved Items')) ?></caption>
+                <thead class="border-b border-gray-300 text-sm">
+                    <tr>
+                        <th class="p-2"><?= $escaper->escapeHtml(__('Product')) ?></th>
+                        <th class="p-2"><?= $escaper->escapeHtml(__('SKU')) ?></th>
+                        <th class="p-2"><?= $escaper->escapeHtml(__('Qty')) ?></th>
+                        <th class="p-2"><?= $escaper->escapeHtml(__('Actions')) ?></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    <?php foreach ($savedCart->getItems() as $item): ?>
+                        <tr data-item-row="<?= (int)$item->getItemId() ?>">
+                            <td class="p-2"><?= $escaper->escapeHtml($item->getName()) ?></td>
+                            <td class="p-2 text-sm"><?= $escaper->escapeHtml($item->getSku()) ?></td>
+                            <td class="p-2">
+                                <input type="number" min="0.0001" step="0.0001"
+                                       class="form-input w-24 qty"
+                                       data-item-qty="<?= (int)$item->getItemId() ?>"
+                                       aria-label="<?= $escaper->escapeHtmlAttr(__('Qty')) ?>"
+                                       value="<?= $escaper->escapeHtmlAttr((string)$item->getQty()) ?>">
+                            </td>
+                            <td class="p-2">
+                                <button type="button" class="btn px-3 py-1 text-sm"
+                                        data-update-qty="<?= (int)$item->getItemId() ?>"
+                                        x-on:click="updateQty">
+                                    <span><?= $escaper->escapeHtml(__('Update')) ?></span>
+                                </button>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-6 flex flex-wrap items-center gap-2">
+            <form action="<?= $escaper->escapeUrl($block->getRestoreUrl()) ?>" method="post">
+                <?= $block->getBlockHtml('formkey') ?>
+                <input type="hidden" name="id" value="<?= (int)$savedCart->getEntityId() ?>">
+                <button type="submit" class="btn btn-primary">
+                    <span><?= $escaper->escapeHtml(__('Add To Cart')) ?></span>
+                </button>
+            </form>
+            <button type="button" class="btn btn-secondary"
+                    data-savecart-share-trigger="<?= (int)$savedCart->getEntityId() ?>"
+                    x-on:click="share">
+                <?= $lucideIcons->share2Html('', 16, 16, ['aria-hidden' => 'true']) ?>
+                <span><?= $escaper->escapeHtml(__('Share')) ?></span>
+            </button>
+            <a class="btn"
+               href="<?= $escaper->escapeUrl($block->getDeleteUrl()) ?>?id=<?= (int)$savedCart->getEntityId() ?>"
+               data-savecart-confirm="<?= $escaper->escapeHtmlAttr(__('Delete this saved cart?')) ?>"
+               x-on:click="confirmDelete">
+                <?= $lucideIcons->trash2Html('', 16, 16, ['aria-hidden' => 'true']) ?>
+                <span><?= $escaper->escapeHtml(__('Delete')) ?></span>
+            </a>
+        </div>
+    </div>
+<?php endif; ?>

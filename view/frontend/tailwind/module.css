@@ -1,0 +1,16 @@
+@source "../templates";
+
+/* Mage2Expert Save Cart – Hyvä styles */
+.mage2expert-savecart-dialog {
+    margin: auto;
+}
+
+.mage2expert-savecart-dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+}
+
+.mage2expert-savecart-share-channel-facebook { background-color: #1877f2; }
+.mage2expert-savecart-share-channel-twitter { background-color: #000000; }
+.mage2expert-savecart-share-channel-whatsapp { background-color: #25d366; }
+.mage2expert-savecart-share-channel-pinterest { background-color: #e60023; }
+.mage2expert-savecart-share-channel-linkedin { background-color: #0a66c2; }

@@ -1,0 +1,435 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä: Alpine components, the share dialog and the guest sign-in dialog for Save Cart. Replaces the base
+ * module's RequireJS widgets (savecart, share-popup, confirm-delete, update-qty, copy-link) and Magento UI
+ * modals. Rendered in before.body.end so it survives Hyvä's AJAX cart refresh of #maincontent.
+ */
+declare(strict_types=1);
+
+use Hyva\Theme\Model\ViewModelRegistry;
+use Hyva\Theme\ViewModel\HyvaCsp;
+use Hyva\Theme\ViewModel\LucideIcons;
+use Mage2Expert\SaveCart\Block\Cart\SaveCartButton;
+use Magento\Framework\Escaper;
+
+/** @var SaveCartButton $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+/** @var HyvaCsp $hyvaCsp */
+
+/** @var LucideIcons $lucideIcons */
+$lucideIcons = $viewModels->require(LucideIcons::class);
+
+$widgetsConfig = json_decode($block->getWidgetsInitJson(), true) ?: [];
+$channels = $widgetsConfig['Mage2Expert_SaveCart/js/share-popup']['channels'] ?? [];
+$isLoggedIn = $block->isCustomerLoggedIn();
+
+// phpcs:disable Generic.Files.LineLength.TooLong
+$channelIcons = [
+    'facebook' => '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg>',
+    'twitter' => '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg>',
+    'whatsapp' => '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>',
+    'pinterest' => '<svg viewBox="0 0 144 144" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M71.9 5.4C35.1 5.4 5.3 35.2 5.3 72c0 28.2 17.5 52.3 42.3 62c-.6-5.3-1.1-13.3.2-19.1c1.2-5.2 7.8-33.1 7.8-33.1s-2-4-2-9.9c0-9.3 5.4-16.2 12-16.2c5.7 0 8.4 4.3 8.4 9.4c0 5.7-3.6 14.3-5.5 22.2c-1.6 6.6 3.3 12 9.9 12c11.8 0 20.9-12.5 20.9-30.5c0-15.9-11.5-27.1-27.8-27.1c-18.9 0-30.1 14.2-30.1 28.9c0 5.7 2.2 11.9 5 15.2c.5.7.6 1.2.5 1.9c-.5 2.1-1.6 6.6-1.8 7.5c-.3 1.2-1 1.5-2.2.9c-8.3-3.9-13.5-16-13.5-25.8c0-21 15.3-40.3 44-40.3c23.1 0 41 16.5 41 38.4c0 22.9-14.5 41.4-34.5 41.4c-6.7 0-13.1-3.5-15.3-7.6c0 0-3.3 12.7-4.1 15.8c-1.5 5.8-5.6 13-8.3 17.5c6.2 1.9 12.8 3 19.7 3c36.8 0 66.6-29.8 66.6-66.6C138.5 35.2 108.7 5.4 71.9 5.4z"/></svg>',
+    'linkedin' => '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="5.6" cy="6.3" r="2.3" fill="currentColor"/><rect x="3.6" y="10" width="4" height="11" rx="0.5" fill="currentColor"/><path fill="currentColor" d="M11 10h3.8v1.7c.8-1.2 2-2 3.7-2 3 0 4.5 2 4.5 5.4V21h-4v-5.2c0-1.5-.6-2.5-2-2.5-1.1 0-1.7.7-2 1.5-.1.3-.1.7-.1 1.1V21h-4c.1-7.6 0-9.6 0-11Z"/></svg>',
+];
+// phpcs:enable Generic.Files.LineLength.TooLong
+$channelLabels = [
+    'facebook' => 'Facebook',
+    'twitter' => 'X (Twitter)',
+    'whatsapp' => 'WhatsApp',
+    'pinterest' => 'Pinterest',
+    'linkedin' => 'LinkedIn',
+];
+?>
+<script>
+    (() => {
+        const SHARE_EVENT = 'mage2expert-savecart-share';
+        const LOGIN_EVENT = 'mage2expert-savecart-login';
+        const T = {
+            unableToUpdate: '<?= $escaper->escapeJs(__('Unable to update quantity.')) ?>',
+            shareFailed: '<?= $escaper->escapeJs(__('This saved cart could not be shared.')) ?>',
+            copy: '<?= $escaper->escapeJs(__('Copy')) ?>',
+            copyLink: '<?= $escaper->escapeJs(__('Copy Link')) ?>',
+            copied: '<?= $escaper->escapeJs(__('Copied!')) ?>',
+            shareText: '<?= $escaper->escapeJs(__('Check out this cart: %1')) ?>',
+            loginFailed: '<?= $escaper->escapeJs(__('Could not authenticate. Please try again later')) ?>'
+        };
+        const shareDataUrl = '<?= $escaper->escapeJs($block->getUrl('savecart/customer_savedcart/sharedata')) ?>';
+        const loginUrl = '<?= $escaper->escapeJs($block->getUrl('customer/ajax/login')) ?>';
+
+        const ajaxHeaders = { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' };
+        const toJson = (response) => {
+            if (!response.ok) {
+                throw new Error(String(response.status));
+            }
+            return response.json();
+        };
+
+        const copyText = (text, input) => {
+            if (input) {
+                input.select();
+                input.setSelectionRange(0, 99999);
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                return navigator.clipboard.writeText(text).catch(() => document.execCommand('copy'));
+            }
+            document.execCommand('copy');
+            return Promise.resolve();
+        };
+
+        <?php /* Alpine applies x-show after an animation frame: wait until the element can take focus */ ?>
+        const focusWhenVisible = (element, attempt = 0) => {
+            if (element.offsetParent !== null || attempt > 20) {
+                element.focus();
+                return;
+            }
+            window.requestAnimationFrame(() => focusWhenVisible(element, attempt + 1));
+        };
+
+        const openShare = (detail) => window.dispatchEvent(new CustomEvent(SHARE_EVENT, { detail }));
+
+        <?php /* Cart page "Save Cart" / "Share Cart" form */ ?>
+        function mage2expertSaveCartForm() {
+            return {
+                isLoggedIn() {
+                    return this.$root.dataset.loggedIn === '1';
+                },
+                onSubmit(event) {
+                    if (!this.isLoggedIn()) {
+                        event.preventDefault();
+                        window.dispatchEvent(new CustomEvent(LOGIN_EVENT));
+                        return;
+                    }
+                    const submitter = event.submitter;
+                    if (!submitter || !submitter.hasAttribute('data-savecart-share-submit')) {
+                        return;
+                    }
+                    <?php /* "Share Cart": save via AJAX and show the share link in a dialog */ ?>
+                    event.preventDefault();
+                    const form = event.target;
+                    fetch(submitter.getAttribute('formaction'), {
+                        method: 'POST',
+                        body: new URLSearchParams(new FormData(form)),
+                        headers: ajaxHeaders,
+                        credentials: 'same-origin'
+                    }).then(toJson).then((data) => openShare({ data })).catch(() => openShare({ data: {} }));
+                }
+            };
+        }
+
+        <?php /* My Saved Carts list / saved cart view actions */ ?>
+        function mage2expertSaveCartActions() {
+            return {
+                share() {
+                    const id = this.$el.dataset.savecartShareTrigger;
+                    fetch(shareDataUrl + '?' + new URLSearchParams({ id }), {
+                        headers: ajaxHeaders,
+                        credentials: 'same-origin'
+                    }).then(toJson).then((data) => openShare({ data })).catch(() => openShare({ data: {} }));
+                },
+                confirmDelete(event) {
+                    event.preventDefault();
+                    const link = this.$el;
+                    // eslint-disable-next-line no-alert
+                    if (!window.confirm(link.dataset.savecartConfirm)) {
+                        return;
+                    }
+                    hyva.postForm({ action: link.getAttribute('href'), data: {} });
+                },
+                toggleAll() {
+                    const checked = this.$el.checked;
+                    this.$root.querySelectorAll('input[name="ids[]"]').forEach((checkbox) => {
+                        checkbox.checked = checked;
+                    });
+                },
+                updateQty() {
+                    const button = this.$el;
+                    const itemId = button.dataset.updateQty;
+                    const input = this.$root.querySelector('[data-item-qty="' + itemId + '"]');
+                    const body = new URLSearchParams({
+                        item_id: itemId,
+                        qty: input ? input.value : '',
+                        id: this.$root.dataset.savedCartId,
+                        form_key: hyva.getFormKey()
+                    });
+                    button.disabled = true;
+                    fetch(this.$root.dataset.updateQtyUrl, {
+                        method: 'POST',
+                        body,
+                        headers: ajaxHeaders,
+                        credentials: 'same-origin'
+                    }).then(toJson).then((response) => {
+                        if (response.success) {
+                            if (input) {
+                                input.value = response.qty;
+                            }
+                        } else {
+                            // eslint-disable-next-line no-alert
+                            window.alert(response.message || T.unableToUpdate);
+                        }
+                    }).catch(() => {
+                        // eslint-disable-next-line no-alert
+                        window.alert(T.unableToUpdate);
+                    }).finally(() => {
+                        button.disabled = false;
+                    });
+                },
+                copyLink() {
+                    const button = this.$el;
+                    const input = document.getElementById(button.dataset.copyLinkTarget);
+                    if (!input) {
+                        return;
+                    }
+                    const label = button.querySelector('span') || button;
+                    copyText(input.value, input).then(() => {
+                        label.textContent = T.copied;
+                        window.setTimeout(() => {
+                            label.textContent = T.copyLink;
+                        }, 2000);
+                    });
+                }
+            };
+        }
+
+        <?php /* Share dialog: link + copy + social channels */ ?>
+        function mage2expertSaveCartShareDialog() {
+            return {
+                success: false,
+                message: '',
+                shareUrl: '',
+                copyLabel: T.copy,
+                channelUrls: {},
+                open(event) {
+                    const data = (event.detail && event.detail.data) || {};
+                    this.success = !!data.success && !!data.shareUrl;
+                    this.message = data.message || T.shareFailed;
+                    this.shareUrl = data.shareUrl || '';
+                    this.copyLabel = T.copy;
+
+                    const encodedUrl = encodeURIComponent(this.shareUrl);
+                    const encodedText = encodeURIComponent(T.shareText.replace('%1', data.name || ''));
+                    this.channelUrls = {
+                        facebook: 'https://www.facebook.com/sharer/sharer.php?u=' + encodedUrl,
+                        twitter: 'https://twitter.com/intent/tweet?url=' + encodedUrl + '&text=' + encodedText,
+                        whatsapp: 'https://api.whatsapp.com/send?text=' + encodedText + '%20' + encodedUrl,
+                        pinterest: 'https://pinterest.com/pin/create/button/?url=' + encodedUrl
+                            + '&description=' + encodedText,
+                        linkedin: 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodedUrl
+                    };
+                    this.$root.querySelectorAll('[data-share-channel]').forEach((link) => {
+                        link.href = this.channelUrls[link.dataset.shareChannel] || '#';
+                    });
+                    this.$refs.dialog.showModal();
+                    focusWhenVisible(this.success ? this.$refs.copyButton : this.$refs.closeButton);
+                },
+                isError() {
+                    return !this.success;
+                },
+                close() {
+                    this.$refs.dialog.close();
+                },
+                copy() {
+                    copyText(this.shareUrl, this.$refs.linkInput).then(() => {
+                        this.copyLabel = T.copied;
+                        window.setTimeout(() => {
+                            this.copyLabel = T.copy;
+                        }, 2000);
+                    });
+                }
+            };
+        }
+
+        <?php /* Guest sign-in dialog (the base module's Luma login popup) */ ?>
+        function mage2expertSaveCartLoginDialog() {
+            return {
+                error: '',
+                isLoading: false,
+                open() {
+                    this.error = '';
+                    this.$refs.dialog.showModal();
+                },
+                close() {
+                    this.$refs.dialog.close();
+                },
+                hasError() {
+                    return this.error !== '';
+                },
+                submit(event) {
+                    event.preventDefault();
+                    const form = event.target;
+                    if (!form.reportValidity()) {
+                        return;
+                    }
+                    this.error = '';
+                    this.isLoading = true;
+                    fetch(loginUrl, {
+                        method: 'POST',
+                        headers: Object.assign({ 'Content-Type': 'application/json' }, ajaxHeaders),
+                        credentials: 'same-origin',
+                        body: JSON.stringify({
+                            username: form.elements.username.value,
+                            password: form.elements.password.value,
+                            formKey: hyva.getFormKey()
+                        })
+                    }).then(toJson).then((data) => {
+                        if (data.errors) {
+                            this.error = data.message || T.loginFailed;
+                            this.isLoading = false;
+                            return;
+                        }
+                        window.location.reload();
+                    }).catch(() => {
+                        this.error = T.loginFailed;
+                        this.isLoading = false;
+                    });
+                }
+            };
+        }
+
+        window.addEventListener('alpine:init', () => {
+            Alpine.data('mage2expertSaveCartForm', mage2expertSaveCartForm);
+            Alpine.data('mage2expertSaveCartActions', mage2expertSaveCartActions);
+            Alpine.data('mage2expertSaveCartShareDialog', mage2expertSaveCartShareDialog);
+            Alpine.data('mage2expertSaveCartLoginDialog', mage2expertSaveCartLoginDialog);
+        }, { once: true });
+    })();
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>
+
+<div x-data="mage2expertSaveCartShareDialog" x-on:mage2expert-savecart-share.window="open">
+    <dialog x-ref="dialog"
+            class="mage2expert-savecart-dialog w-full max-w-md rounded-lg p-0 shadow-xl"
+            aria-labelledby="mage2expert-savecart-share-title">
+        <div class="flex items-center justify-between border-b border-gray-200 px-5 py-3">
+            <h2 id="mage2expert-savecart-share-title" class="text-lg font-semibold">
+                <?= $escaper->escapeHtml(__('Share Your Cart')) ?>
+            </h2>
+            <button type="button"
+                    class="p-1"
+                    x-ref="closeButton"
+                    x-on:click="close"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+                <?= $lucideIcons->xHtml('', 22, 22, ['aria-hidden' => 'true']) ?>
+            </button>
+        </div>
+        <div class="px-5 py-4">
+            <template x-if="isError">
+                <div class="message error"><span x-text="message"></span></div>
+            </template>
+            <div x-show="success">
+                <label class="mb-1 block text-sm font-medium" for="mage2expert-savecart-share-url">
+                    <?= $escaper->escapeHtml(__('Shareable Link')) ?>
+                </label>
+                <div class="flex gap-2">
+                    <input type="text"
+                           id="mage2expert-savecart-share-url"
+                           class="form-input w-full"
+                           readonly
+                           x-ref="linkInput"
+                           x-bind:value="shareUrl">
+                    <button type="button" class="btn btn-primary" x-ref="copyButton" x-on:click="copy">
+                        <span x-text="copyLabel"></span>
+                    </button>
+                </div>
+                <?php if ($channels): ?>
+                    <ul class="mt-4 flex flex-wrap gap-2">
+                        <?php foreach ($channels as $channel): ?>
+                            <?php if (!isset($channelIcons[$channel])) {
+                                continue;
+                            } ?>
+                            <li>
+                                <a class="mage2expert-savecart-share-channel
+                                          mage2expert-savecart-share-channel-<?= $escaper->escapeHtmlAttr($channel) ?>
+                                          inline-flex items-center gap-2 rounded px-3 py-2 text-sm text-white"
+                                   data-share-channel="<?= $escaper->escapeHtmlAttr($channel) ?>"
+                                   href="#"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   title="<?= $escaper->escapeHtmlAttr($channelLabels[$channel]) ?>">
+                                    <?= /* @noEscape */ $channelIcons[$channel] ?>
+                                    <span><?= $escaper->escapeHtml($channelLabels[$channel]) ?></span>
+                                </a>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </div>
+        </div>
+    </dialog>
+</div>
+
+<?php if (!$isLoggedIn): ?>
+    <div x-data="mage2expertSaveCartLoginDialog" x-on:mage2expert-savecart-login.window="open">
+        <dialog x-ref="dialog"
+                class="mage2expert-savecart-dialog w-full max-w-3xl rounded-lg p-0 shadow-xl"
+                aria-labelledby="mage2expert-savecart-login-title">
+            <div class="flex items-center justify-between border-b border-gray-200 px-5 py-3">
+                <h2 id="mage2expert-savecart-login-title" class="text-lg font-semibold">
+                    <?= $escaper->escapeHtml(__('Sign In')) ?>
+                </h2>
+                <button type="button"
+                        class="p-1"
+                        x-on:click="close"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+                    <?= $lucideIcons->xHtml('', 22, 22, ['aria-hidden' => 'true']) ?>
+                </button>
+            </div>
+            <div class="grid gap-6 px-5 py-5 md:grid-cols-2">
+                <div>
+                    <h3 class="mb-2 font-semibold"><?= $escaper->escapeHtml(__('Checkout using your account')) ?></h3>
+                    <template x-if="hasError">
+                        <div class="message error mb-3" role="alert"><span x-text="error"></span></div>
+                    </template>
+                    <form class="space-y-3" method="post" x-on:submit="submit" novalidate>
+                        <div>
+                            <label class="mb-1 block text-sm" for="mage2expert-savecart-login-email">
+                                <?= $escaper->escapeHtml(__('Email Address')) ?>
+                                <span class="text-red-700" aria-hidden="true">*</span>
+                            </label>
+                            <input name="username"
+                                   id="mage2expert-savecart-login-email"
+                                   type="email"
+                                   class="form-input w-full"
+                                   autocomplete="email"
+                                   required>
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-sm" for="mage2expert-savecart-login-pass">
+                                <?= $escaper->escapeHtml(__('Password')) ?>
+                                <span class="text-red-700" aria-hidden="true">*</span>
+                            </label>
+                            <input name="password"
+                                   id="mage2expert-savecart-login-pass"
+                                   type="password"
+                                   class="form-input w-full"
+                                   autocomplete="current-password"
+                                   required>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <button type="submit" class="btn btn-primary" x-bind:disabled="isLoading">
+                                <?= $escaper->escapeHtml(__('Sign In')) ?>
+                            </button>
+                            <a class="underline" href="<?= $escaper->escapeUrl($block->getForgotPasswordUrl()) ?>">
+                                <?= $escaper->escapeHtml(__('Forgot Your Password?')) ?>
+                            </a>
+                        </div>
+                    </form>
+                </div>
+                <div>
+                    <h3 class="mb-2 font-semibold"><?= $escaper->escapeHtml(__('Checkout as a new customer')) ?></h3>
+                    <p class="mb-2"><?= $escaper->escapeHtml(__('Creating an account has many benefits:')) ?></p>
+                    <ul class="mb-4 list-disc pl-5">
+                        <li><?= $escaper->escapeHtml(__('See order and shipping status')) ?></li>
+                        <li><?= $escaper->escapeHtml(__('Track order history')) ?></li>
+                        <li><?= $escaper->escapeHtml(__('Check out faster')) ?></li>
+                    </ul>
+                    <a class="btn btn-secondary" href="<?= $escaper->escapeUrl($block->getCreateAccountUrl()) ?>">
+                        <?= $escaper->escapeHtml(__('Create an Account')) ?>
+                    </a>
+                </div>
+            </div>
+        </dialog>
+    </div>
+<?php endif; ?>

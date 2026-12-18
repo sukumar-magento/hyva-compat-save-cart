@@ -1,0 +1,41 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä version of Mage2Expert_SaveCart::customer/savedcart/share.phtml (shareable link + copy).
+ */
+declare(strict_types=1);
+
+use Mage2Expert\SaveCart\Block\Customer\SavedCartShare;
+use Magento\Framework\Escaper;
+
+/**
+ * @var SavedCartShare $block
+ * @var Escaper $escaper
+ */
+
+$savedCart = $block->getSavedCart();
+?>
+<?php if (!$savedCart): ?>
+    <div class="message info empty">
+        <span><?= $escaper->escapeHtml(__('This saved cart could not be found.')) ?></span>
+    </div>
+<?php else: ?>
+    <div class="mage2expert-savecart-share" x-data="mage2expertSaveCartActions">
+        <h2 class="mb-4 text-2xl font-semibold">
+            <?= $escaper->escapeHtml(__('Share "%1"', $savedCart->getName())) ?>
+        </h2>
+        <label class="mb-1 block text-sm font-medium" for="mage2expert-savecart-share-link-input">
+            <?= $escaper->escapeHtml(__('Shareable Link')) ?>
+        </label>
+        <div class="flex gap-2">
+            <input type="text" id="mage2expert-savecart-share-link-input" class="form-input w-full" readonly
+                   value="<?= $escaper->escapeHtmlAttr($block->getShareLink()) ?>">
+            <button type="button" class="btn btn-secondary"
+                    data-copy-link-target="mage2expert-savecart-share-link-input"
+                    x-on:click="copyLink">
+                <span><?= $escaper->escapeHtml(__('Copy Link')) ?></span>
+            </button>
+        </div>
+    </div>
+<?php endif; ?>
