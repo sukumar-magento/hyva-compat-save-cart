@@ -63,14 +63,13 @@ $isCartPageContext = (bool)$block->getData('cart_page_context');
                             <?php
                             $entityId = (int)$savedCart->getEntityId();
                             $viewUrl = $block->getViewUrl($entityId);
+                            $selectLabel = __('Select %1', $savedCart->getName());
                             ?>
                             <tr>
                                 <td class="p-2">
                                     <input type="checkbox" name="ids[]" value="<?= (int)$entityId ?>"
                                            class="mage2expert-savecart-checkbox"
-                                           aria-label="<?= $escaper->escapeHtmlAttr(
-                                               __('Select %1', $savedCart->getName())
-                                           ) ?>">
+                                           aria-label="<?= $escaper->escapeHtmlAttr($selectLabel) ?>">
                                 </td>
                                 <td class="p-2">
                                     <a class="font-medium underline" href="<?= $escaper->escapeUrl($viewUrl) ?>">

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Code style fix in the My Saved Carts template (no functional change).
+
 ## 1.0.0
 
 - First release: Hyvä version of Mage2Expert Save Cart (save/share from the cart, guest sign-in dialog,
